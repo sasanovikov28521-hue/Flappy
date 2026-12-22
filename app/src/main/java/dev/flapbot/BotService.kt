@@ -70,6 +70,7 @@ class BotService : Service() {
         val startAt = SystemClock.uptimeMillis() + 3000   // time to switch to the game
         var lastSeen = SystemClock.uptimeMillis()
         var lastRestartTap = 0L
+        var lastTapAt = startAt
         val cx = dm.widthPixels / 2f
         val cy = dm.heightPixels / 2f
 
@@ -86,10 +87,14 @@ class BotService : Service() {
                         birdFrames++
                         if (frame.gap != null) gapFrames++
                         lastSeen = now
-                        if (brain.decide(frame, h, now)) { taps++; TapService.instance?.tap(cx, cy) }
+                        // tap when the brain says so, or at least every 2 s so the game starts from its idle screen
+                        if (brain.decide(frame, h, now) || now - lastTapAt > 2000) {
+                            lastTapAt = now; taps++; TapService.instance?.tap(cx, cy)
+                        }
                     } else if (now - lastSeen > 2000 && now - lastRestartTap > 1500) {
                         // no bird for a while: probably a game-over or start screen
                         lastRestartTap = now
+                        lastTapAt = now
                         taps++
                         TapService.instance?.tap(cx, cy)
                     }
