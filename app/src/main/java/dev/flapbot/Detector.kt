@@ -38,22 +38,22 @@ object Detector {
         for (y in 0 until h) {
             val rowOff = y * rowStride
             var runStart = -1
-            for (x in 0..w) {
-                var capPx = false
-                if (x < w) {
-                    val o = rowOff + x * pixStride
-                    val r = buf.get(o).toInt() and 0xFF
-                    val g = buf.get(o + 1).toInt() and 0xFF
-                    val b = buf.get(o + 2).toInt() and 0xFF
-                    capPx = p.isCap(r, g, b)
-                    if (y >= minY && p.isBird(r, g, b)) { bx += x; by += y; bn++ }
-                }
-                if (capPx) { if (runStart < 0) runStart = x }
-                else if (runStart >= 0) {
-                    if (x - runStart >= minRun) addRun(caps, runStart, x - 1, y, w)
+            var lastCap = -10
+            for (x in 0 until w) {
+                val o = rowOff + x * pixStride
+                val r = buf.get(o).toInt() and 0xFF
+                val g = buf.get(o + 1).toInt() and 0xFF
+                val b = buf.get(o + 2).toInt() and 0xFF
+                if (y >= minY && p.isBird(r, g, b)) { bx += x; by += y; bn++ }
+                if (p.isCap(r, g, b)) {
+                    if (runStart < 0) runStart = x
+                    lastCap = x
+                } else if (runStart >= 0 && x - lastCap > 3) {   // tolerate small holes (snowflakes)
+                    if (lastCap - runStart + 1 >= minRun) addRun(caps, runStart, lastCap, y, w)
                     runStart = -1
                 }
             }
+            if (runStart >= 0 && lastCap - runStart + 1 >= minRun) addRun(caps, runStart, lastCap, y, w)
         }
         if (bn < 8) return Frame(null, null)
         val bird = Bird((bx / bn + p.birdDx * w).toFloat(), (by / bn + p.birdDy * h).toFloat(), w * 0.05f)
@@ -85,13 +85,19 @@ class Brain(private val margin: Float = 0.14f, private val lead: Float = 2f) {
     private var prevY = Float.NaN
     private var prevT = 0L
     private var lastFlap = 0L
+    private var heldBottom = Float.NaN
+    private var heldAt = 0L
 
     fun decide(f: Frame, h: Int, nowMs: Long): Boolean {
         val bird = f.bird ?: return false
         var vy = 0f
         if (!prevY.isNaN() && nowMs > prevT) vy = (bird.y - prevY) / (nowMs - prevT) * (1000f / 60f)
         prevY = bird.y; prevT = nowMs
-        val target = f.gap?.let { it.bottom - margin * h } ?: (h * 0.45f)
+        if (f.gap != null) { heldBottom = f.gap.bottom.toFloat(); heldAt = nowMs }
+        // pipes keep their height while scrolling, so reuse the last gap for a moment if it is not seen
+        val bottom = if (f.gap != null) f.gap.bottom.toFloat()
+            else if (!heldBottom.isNaN() && nowMs - heldAt < 700) heldBottom else Float.NaN
+        val target = if (bottom.isNaN()) h * 0.45f else bottom - margin * h
         val predicted = bird.y + vy * lead
         val flap = predicted > target && vy > -0.002f * h && nowMs - lastFlap > 120
         if (flap) lastFlap = nowMs
