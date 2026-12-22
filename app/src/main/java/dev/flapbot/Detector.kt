@@ -94,6 +94,8 @@ class Brain(private val margin: Float = 0.14f, private val lead: Float = 2f) {
 
     fun decide(f: Frame, h: Int, nowMs: Long): Boolean {
         val bird = f.bird ?: return false
+        val y = bird.y
+        if (lastMove == 0L || (!prevY.isNaN() && kotlin.math.abs(y - prevY) > 1.5f)) lastMove = nowMs
         var vy = 0f
         if (!prevY.isNaN() && nowMs > prevT) vy = (bird.y - prevY) / (nowMs - prevT) * (1000f / 60f)
         prevY = bird.y; prevT = nowMs
