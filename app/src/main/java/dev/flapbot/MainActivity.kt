@@ -1,0 +1,65 @@
+package dev.flapbot
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+
+class MainActivity : Activity() {
+    private lateinit var status: TextView
+
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(pad, pad * 2, pad, pad)
+        }
+        fun label(t: String) = TextView(this).apply { text = t; textSize = 15f; setPadding(0, pad / 2, 0, pad / 2) }
+        fun button(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }
+
+        root.addView(TextView(this).apply { text = "FlapBot"; textSize = 28f; gravity = Gravity.START })
+        root.addView(label("Бот смотрит на экран и сам нажимает, чтобы птица пролетала между трубами."))
+        root.addView(button("1. Включить службу нажатий") {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
+        root.addView(label("В списке найдите FlapBot и включите его."))
+        root.addView(button("2. Запустить бота") { askCapture() })
+        root.addView(label("Разрешите запись экрана. У вас 3 секунды, чтобы открыть игру."))
+        root.addView(button("Стоп") {
+            startService(Intent(this, BotService::class.java).setAction(BotService.ACTION_STOP))
+            status.text = "Остановлен"
+        })
+        status = label("")
+        root.addView(status)
+        setContentView(root)
+    }
+
+    private fun askCapture() {
+        if (TapService.instance == null) {
+            status.text = "Сначала включите службу нажатий (шаг 1)."
+            return
+        }
+        val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        @Suppress("DEPRECATION")
+        startActivityForResult(mpm.createScreenCaptureIntent(), 100)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 100 && resultCode == RESULT_OK && data != null) {
+            startForegroundService(Intent(this, BotService::class.java).putExtra("code", resultCode).putExtra("data", data))
+            status.text = "Бот запущен. Откройте игру."
+        } else status.text = "Запись экрана не разрешена."
+    }
+}

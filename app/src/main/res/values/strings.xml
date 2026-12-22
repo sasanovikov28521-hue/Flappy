@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">FlapBot</string>
+    <string name="tap_description">Позволяет боту нажимать на экран, пока он играет.</string>
+</resources>

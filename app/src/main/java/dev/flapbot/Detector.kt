@@ -1,0 +1,100 @@
+package dev.flapbot
+
+import java.nio.ByteBuffer
+
+/** Color rules for one game look. Edit or add presets to match your game. */
+class Preset(
+    val name: String,
+    val isBird: (Int, Int, Int) -> Boolean,   // a color that appears only on the bird (here: the red hat)
+    val isCap: (Int, Int, Int) -> Boolean,    // the bright rim at the open end of each pipe
+    val birdMinY: Float,       // ignore bird-colored pixels above this fraction of height (menu icons)
+    val birdDx: Float,         // body center relative to the bird-colored blob, fraction of width
+    val birdDy: Float,         // same, fraction of height
+    val margin: Float,         // aim this far above the gap floor, fraction of height
+)
+
+object Presets {
+    // Winter game: blue bird in a red Santa hat, icy cyan pipes with bright white-cyan rims.
+    val WINTER = Preset(
+        "winter",
+        isBird = { r, g, b -> r > 190 && g < 110 && b < 110 },
+        isCap = { r, g, b -> r >= 125 && g >= 215 && b >= 230 },
+        birdMinY = 0.16f, birdDx = 0.04f, birdDy = 0.018f, margin = 0.06f,
+    )
+}
+
+data class Bird(val x: Float, val y: Float, val r: Float)
+data class Gap(val left: Int, val right: Int, val top: Int, val bottom: Int)
+data class Frame(val bird: Bird?, val gap: Gap?)
+
+object Detector {
+    private class Cap(var l: Int, var r: Int, val y0: Int, var y1: Int)
+
+    fun analyze(buf: ByteBuffer, w: Int, h: Int, rowStride: Int, pixStride: Int, p: Preset): Frame {
+        var bx = 0.0; var by = 0.0; var bn = 0
+        val minRun = (w * 0.10).toInt()
+        val minY = (h * p.birdMinY).toInt()
+        val caps = ArrayList<Cap>()
+        for (y in 0 until h) {
+            val rowOff = y * rowStride
+            var runStart = -1
+            for (x in 0..w) {
+                var capPx = false
+                if (x < w) {
+                    val o = rowOff + x * pixStride
+                    val r = buf.get(o).toInt() and 0xFF
+                    val g = buf.get(o + 1).toInt() and 0xFF
+                    val b = buf.get(o + 2).toInt() and 0xFF
+                    capPx = p.isCap(r, g, b)
+                    if (y >= minY && p.isBird(r, g, b)) { bx += x; by += y; bn++ }
+                }
+                if (capPx) { if (runStart < 0) runStart = x }
+                else if (runStart >= 0) {
+                    if (x - runStart >= minRun) addRun(caps, runStart, x - 1, y, w)
+                    runStart = -1
+                }
+            }
+        }
+        if (bn < 8) return Frame(null, null)
+        val bird = Bird((bx / bn + p.birdDx * w).toFloat(), (by / bn + p.birdDy * h).toFloat(), w * 0.05f)
+
+        val real = caps.filter { it.y1 - it.y0 >= h * 0.008 }
+        // pair an upper and a lower rim with the same x; take the nearest pipe the bird has not passed
+        var best: Gap? = null
+        for (up in real) {
+            for (low in real) {
+                if (low.y0 <= up.y1 || kotlin.math.abs(low.l - up.l) > w * 0.04) continue
+                if (up.r < bird.x - bird.r) continue
+                val g = Gap(up.l, up.r, up.y1, low.y0)
+                if (best == null || g.left < best.left || (g.left == best.left && g.bottom - g.top < best.bottom - best.top)) best = g
+            }
+        }
+        return Frame(bird, best)
+    }
+
+    private fun addRun(caps: ArrayList<Cap>, l: Int, r: Int, y: Int, w: Int) {
+        for (c in caps) {
+            if (kotlin.math.abs(c.l - l) < w * 0.04 && y - c.y1 <= 4) { c.y1 = y; c.r = maxOf(c.r, r); return }
+        }
+        caps.add(Cap(l, r, y, y))
+    }
+}
+
+/** Decides when to flap. Tune margin and lead if the bot flaps too early or late. */
+class Brain(private val margin: Float = 0.14f, private val lead: Float = 2f) {
+    private var prevY = Float.NaN
+    private var prevT = 0L
+    private var lastFlap = 0L
+
+    fun decide(f: Frame, h: Int, nowMs: Long): Boolean {
+        val bird = f.bird ?: return false
+        var vy = 0f
+        if (!prevY.isNaN() && nowMs > prevT) vy = (bird.y - prevY) / (nowMs - prevT) * (1000f / 60f)
+        prevY = bird.y; prevT = nowMs
+        val target = f.gap?.let { it.bottom - margin * h } ?: (h * 0.45f)
+        val predicted = bird.y + vy * lead
+        val flap = predicted > target && vy > -0.002f * h && nowMs - lastFlap > 120
+        if (flap) lastFlap = nowMs
+        return flap
+    }
+}
