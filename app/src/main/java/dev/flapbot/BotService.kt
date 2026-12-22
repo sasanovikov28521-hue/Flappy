@@ -65,6 +65,7 @@ class BotService : Service() {
         display = proj.createVirtualDisplay("flapbot", w, h, dm.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir.surface, null, handler)
 
+        BotLog.clear()
         val preset = Presets.WINTER
         val brain = Brain(preset.margin)
         val startAt = SystemClock.uptimeMillis() + 3000   // time to switch to the game
@@ -88,10 +89,14 @@ class BotService : Service() {
                         if (frame.gap != null) gapFrames++
                         lastSeen = now
                         // tap when the brain says so, or at least every 2 s so the game starts from its idle screen
-                        if (brain.decide(frame, h, now) || now - lastTapAt > 2000) {
+                        val flap = brain.decide(frame, h, now)
+                        val keep = now - lastTapAt > 2000
+                        if (flap || keep) {
                             lastTapAt = now; taps++; TapService.instance?.tap(cx, cy)
                         }
-                    } else if (now - lastSeen > 2000 && now - lastRestartTap > 1500) {
+                        if (flap || keep || frames % 2 == 0) BotLog.add("${now % 100000} h=$h ${brain.dbg}${if (flap) " TAP" else if (keep) " KEEP" else ""}")
+                    } else if (frames % 2 == 0) { BotLog.add("${now % 100000} no bird") }
+                    if (frame.bird == null && now - lastSeen > 2000 && now - lastRestartTap > 1500) {
                         // no bird for a while: probably a game-over or start screen
                         lastRestartTap = now
                         lastTapAt = now

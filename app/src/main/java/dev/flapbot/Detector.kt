@@ -86,6 +86,7 @@ class Brain(private val margin: Float = 0.14f, private val lead: Float = 2f) {
     private var prevT = 0L
     private var lastFlap = 0L
     private var heldBottom = Float.NaN
+    var dbg = ""
     private var heldAt = 0L
 
     fun decide(f: Frame, h: Int, nowMs: Long): Boolean {
@@ -99,6 +100,7 @@ class Brain(private val margin: Float = 0.14f, private val lead: Float = 2f) {
             else if (!heldBottom.isNaN() && nowMs - heldAt < 700) heldBottom else Float.NaN
         val target = if (bottom.isNaN()) h * 0.45f else bottom - margin * h
         val predicted = bird.y + vy * lead
+        dbg = "y=${bird.y.toInt()} vy=${"%.1f".format(vy)} tg=${target.toInt()} gap=${if (bottom.isNaN()) "-" else bottom.toInt()}"
         val flap = predicted > target && vy > -0.002f * h && nowMs - lastFlap > 120
         if (flap) lastFlap = nowMs
         return flap

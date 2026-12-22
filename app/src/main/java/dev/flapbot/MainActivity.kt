@@ -9,7 +9,10 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -39,9 +42,20 @@ class MainActivity : Activity() {
             stopService(Intent(this, BotService::class.java))
             status.text = "Остановлен"
         })
+        root.addView(button("Показать журнал") {
+            val d = BotLog.dump(20)
+            status.text = if (d.isEmpty()) "Журнал пуст" else d
+        })
+        root.addView(button("Копировать журнал") {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("FlapBot", BotLog.dump()))
+            status.text = "Скопировано. Вставьте в чат."
+        })
         status = label("")
+        status.typeface = android.graphics.Typeface.MONOSPACE
+        status.textSize = 11f
         root.addView(status)
-        setContentView(root)
+        setContentView(ScrollView(this).apply { addView(root) })
     }
 
     private fun askCapture() {
