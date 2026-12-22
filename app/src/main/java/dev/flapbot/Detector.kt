@@ -87,6 +87,9 @@ class Brain(private val margin: Float = 0.14f, private val lead: Float = 2f) {
     private var lastFlap = 0L
     private var heldBottom = Float.NaN
     var dbg = ""
+    private var heldTop = Float.NaN
+    private var lastMove = 0L
+    fun frozenMs(now: Long) = if (lastMove == 0L) 0L else now - lastMove
     private var heldAt = 0L
 
     fun decide(f: Frame, h: Int, nowMs: Long): Boolean {
@@ -94,14 +97,17 @@ class Brain(private val margin: Float = 0.14f, private val lead: Float = 2f) {
         var vy = 0f
         if (!prevY.isNaN() && nowMs > prevT) vy = (bird.y - prevY) / (nowMs - prevT) * (1000f / 60f)
         prevY = bird.y; prevT = nowMs
-        if (f.gap != null) { heldBottom = f.gap.bottom.toFloat(); heldAt = nowMs }
+        if (f.gap != null) { heldBottom = f.gap.bottom.toFloat(); heldTop = f.gap.top.toFloat(); heldAt = nowMs }
         // pipes keep their height while scrolling, so reuse the last gap for a moment if it is not seen
         val bottom = if (f.gap != null) f.gap.bottom.toFloat()
             else if (!heldBottom.isNaN() && nowMs - heldAt < 700) heldBottom else Float.NaN
         val target = if (bottom.isNaN()) h * 0.45f else bottom - margin * h
         val predicted = bird.y + vy * lead
         dbg = "y=${bird.y.toInt()} vy=${"%.1f".format(vy)} tg=${target.toInt()} gap=${if (bottom.isNaN()) "-" else bottom.toInt()}"
-        val flap = predicted > target && vy > -0.002f * h && nowMs - lastFlap > 120
+        // ceiling guard: a flap lifts the bird about 7% of the screen, so do not flap if that would hit the top rim
+        val top = if (!bottom.isNaN() && !heldTop.isNaN()) heldTop else Float.NaN
+        val safeTop = top.isNaN() || y - 0.075f * h > top + 0.045f * h
+        val flap = safeTop && predicted > target && vy > -0.002f * h && nowMs - lastFlap > 120
         if (flap) lastFlap = nowMs
         return flap
     }

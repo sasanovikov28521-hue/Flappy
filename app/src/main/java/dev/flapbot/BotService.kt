@@ -74,6 +74,8 @@ class BotService : Service() {
         var lastTapAt = startAt
         val cx = dm.widthPixels / 2f
         val cy = dm.heightPixels / 2f
+        val fracs = floatArrayOf(0.5f, 0.65f, 0.8f, 0.9f, 0.4f)
+        var tryIdx = 0
 
         ir.setOnImageAvailableListener({ r ->
             try {
@@ -92,7 +94,12 @@ class BotService : Service() {
                         val flap = brain.decide(frame, h, now)
                         val keep = now - lastTapAt > 2000
                         if (flap || keep) {
-                            lastTapAt = now; taps++; TapService.instance?.tap(cx, cy)
+                            lastTapAt = now; taps++
+                            if (!flap && brain.frozenMs(now) > 1500) {
+                                // bird frozen: probably game over, try different spots for a "play again" button
+                                tryIdx++
+                                TapService.instance?.tap(cx, dm.heightPixels * fracs[tryIdx % fracs.size])
+                            } else TapService.instance?.tap(cx, cy)
                         }
                         if (flap || keep || frames % 2 == 0) BotLog.add("${now % 100000} h=$h ${brain.dbg}${if (flap) " TAP" else if (keep) " KEEP" else ""}")
                     } else if (frames % 2 == 0) { BotLog.add("${now % 100000} no bird") }
