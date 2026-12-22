@@ -36,7 +36,7 @@ class MainActivity : Activity() {
         root.addView(button("2. Запустить бота") { askCapture() })
         root.addView(label("Разрешите запись экрана. У вас 3 секунды, чтобы открыть игру."))
         root.addView(button("Стоп") {
-            startService(Intent(this, BotService::class.java).setAction(BotService.ACTION_STOP))
+            stopService(Intent(this, BotService::class.java))
             status.text = "Остановлен"
         })
         status = label("")
