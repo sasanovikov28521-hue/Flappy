@@ -74,7 +74,7 @@ class BotService : Service() {
         var lastTapAt = startAt
         val cx = dm.widthPixels / 2f
         val cy = dm.heightPixels / 2f
-        val fracs = floatArrayOf(0.5f, 0.65f, 0.8f, 0.9f, 0.4f)
+        val fracs = floatArrayOf(0.78f, 0.5f, 0.9f, 0.65f, 0.4f)
         var tryIdx = 0
 
         ir.setOnImageAvailableListener({ r ->
