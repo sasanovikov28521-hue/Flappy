@@ -66,6 +66,7 @@ class BotService : Service() {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir.surface, null, handler)
 
         BotLog.clear()
+        BotLog.add("build 15 margin=${Presets.WINTER.margin} interval=${BotSettings.intervalMs}")
         val preset = Presets.WINTER
         val brain = Brain(preset.margin)
         val startAt = SystemClock.uptimeMillis() + 3000   // time to switch to the game

@@ -21,7 +21,7 @@ object Presets {
         "winter",
         isBird = PixelTest { r, g, b -> r > 190 && g < 110 && b < 110 },
         isCap = PixelTest { r, g, b -> r >= 125 && g >= 215 && b >= 230 },
-        birdMinY = 0.16f, birdDx = 0.04f, birdDy = 0.018f, margin = 0.06f,
+        birdMinY = 0.16f, birdDx = 0.04f, birdDy = 0.018f, margin = 0.11f,
     )
 }
 
@@ -83,7 +83,7 @@ object Detector {
 }
 
 /** Decides when to flap. Tune margin and lead if the bot flaps too early or late. */
-class Brain(private val margin: Float = 0.14f, private val lead: Float = 2f) {
+class Brain(private val margin: Float = 0.14f, private val lead: Float = 4f) {
     private var prevY = Float.NaN
     private var prevT = 0L
     private var lastFlap = 0L
