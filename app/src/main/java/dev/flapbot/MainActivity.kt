@@ -30,7 +30,7 @@ class MainActivity : Activity() {
         fun label(t: String) = TextView(this).apply { text = t; textSize = 15f; setPadding(0, pad / 2, 0, pad / 2) }
         fun button(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }
 
-        root.addView(TextView(this).apply { text = "FlapBot  сборка 11 (тап выше)"; textSize = 22f; gravity = Gravity.START })
+        root.addView(TextView(this).apply { text = "FlapBot  сборка 12 (касание 90 мс)"; textSize = 22f; gravity = Gravity.START })
         root.addView(label("Бот смотрит на экран и сам нажимает, чтобы птица пролетала между трубами."))
         root.addView(button("1. Включить службу нажатий") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

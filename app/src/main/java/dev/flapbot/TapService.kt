@@ -14,7 +14,7 @@ class TapService : AccessibilityService() {
 
     fun tap(x: Float, y: Float) {
         val path = Path().apply { moveTo(x, y) }
-        val stroke = GestureDescription.StrokeDescription(path, 0, 45)
+        val stroke = GestureDescription.StrokeDescription(path, 0, 90)
         val cb = object : GestureResultCallback() {
             override fun onCompleted(g: GestureDescription?) { BotLog.add("  tap ok") }
             override fun onCancelled(g: GestureDescription?) { BotLog.add("  tap CANCELLED") }
