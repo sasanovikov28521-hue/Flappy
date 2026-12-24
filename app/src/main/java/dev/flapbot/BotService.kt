@@ -66,7 +66,7 @@ class BotService : Service() {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir.surface, null, handler)
 
         BotLog.clear()
-        BotLog.add("build 16 margin=${Presets.WINTER.margin} interval=${BotSettings.intervalMs}")
+        BotLog.add("build 17 margin=${Presets.WINTER.margin} interval=${BotSettings.intervalMs}")
         val preset = Presets.WINTER
         val brain = Brain(preset.margin)
         val startAt = SystemClock.uptimeMillis() + 3000   // time to switch to the game
@@ -102,8 +102,8 @@ class BotService : Service() {
                             lastTapAt = now; taps++
                             if (flap) {
                                 // vary the spot and the press time a little, like a finger does
-                                val fxf = 0.30f + 0.40f * rnd.nextFloat()
-                                val fyf = 0.55f + 0.20f * rnd.nextFloat()
+                                val fxf = 0.45f + 0.10f * rnd.nextFloat()
+                                val fyf = 0.24f + 0.08f * rnd.nextFloat()
                                 val dur = 70L + rnd.nextInt(41)
                                 tapInfo = " @%.2f,%.2f %dms".format(fxf, fyf, dur)
                                 TapService.instance?.tap(dm.widthPixels * fxf, dm.heightPixels * fyf, dur)
