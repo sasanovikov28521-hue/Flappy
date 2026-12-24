@@ -97,7 +97,10 @@ class BotService : Service() {
                         val keep = now - lastTapAt > 2000
                         if (flap || keep) {
                             lastTapAt = now; taps++
-                            if (!flap && brain.frozenMs(now) > 1500) {
+                            if (flap) {
+                                // tap high on the screen, away from the "Загружаем…" banner in the middle
+                                TapService.instance?.tap(cx, dm.heightPixels * 0.28f)
+                            } else if (brain.frozenMs(now) > 1500) {
                                 // bird frozen: probably game over, try different spots for a "play again" button
                                 tryIdx++
                                 TapService.instance?.tap(cx, dm.heightPixels * fracs[tryIdx % fracs.size])
