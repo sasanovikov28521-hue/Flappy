@@ -111,7 +111,7 @@ class Brain(private val margin: Float = 0.14f, private val lead: Float = 2f) {
         // ceiling guard: a flap lifts the bird about 7% of the screen, so do not flap if that would hit the top rim
         val top = if (!bottom.isNaN() && !heldTop.isNaN()) heldTop else Float.NaN
         val safeTop = top.isNaN() || y - 0.075f * h > top + 0.045f * h
-        val flap = safeTop && predicted > target && vy > -0.002f * h && nowMs - lastFlap > 450
+        val flap = safeTop && predicted > target && vy > -0.002f * h && nowMs - lastFlap > BotSettings.intervalMs
         if (flap) lastFlap = nowMs
         return flap
     }

@@ -30,8 +30,21 @@ class MainActivity : Activity() {
         fun label(t: String) = TextView(this).apply { text = t; textSize = 15f; setPadding(0, pad / 2, 0, pad / 2) }
         fun button(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }
 
-        root.addView(TextView(this).apply { text = "FlapBot  сборка 13 (тап раз в 0,45 с)"; textSize = 22f; gravity = Gravity.START })
+        root.addView(TextView(this).apply { text = "FlapBot  сборка 14 (интервал настраивается)"; textSize = 22f; gravity = Gravity.START })
         root.addView(label("Бот смотрит на экран и сам нажимает, чтобы птица пролетала между трубами."))
+        BotSettings.load(this)
+        val intervalLabel = label("")
+        fun refresh() { intervalLabel.text = "Интервал между нажатиями: " + "%.2f".format(BotSettings.intervalMs / 1000.0) + " с" }
+        val intervalRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        intervalRow.addView(button("−0.05") {
+            BotSettings.intervalMs = (BotSettings.intervalMs - 50).coerceAtLeast(150); BotSettings.save(this); refresh()
+        })
+        intervalRow.addView(button("+0.05") {
+            BotSettings.intervalMs = (BotSettings.intervalMs + 50).coerceAtMost(2000); BotSettings.save(this); refresh()
+        })
+        refresh()
+        root.addView(intervalLabel)
+        root.addView(intervalRow)
         root.addView(button("1. Включить службу нажатий") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
