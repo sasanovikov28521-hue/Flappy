@@ -58,8 +58,8 @@ class BotService : Service() {
         proj.registerCallback(object : MediaProjection.Callback() {}, handler)
 
         val dm = resources.displayMetrics
-        val w = dm.widthPixels / 4
-        val h = dm.heightPixels / 4
+        val w = dm.widthPixels / 6
+        val h = dm.heightPixels / 6
         val ir = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
         reader = ir
         display = proj.createVirtualDisplay("flapbot", w, h, dm.densityDpi,
@@ -85,7 +85,9 @@ class BotService : Service() {
                     if (now < startAt) return@setOnImageAvailableListener
                     frames++
                     val plane = img.planes[0]
+                    val t0 = System.nanoTime()
                     val frame = Detector.analyze(plane.buffer, w, h, plane.rowStride, plane.pixelStride, preset)
+                    val ms = (System.nanoTime() - t0) / 1_000_000
                     if (frame.bird != null) {
                         birdFrames++
                         if (frame.gap != null) gapFrames++
@@ -101,7 +103,7 @@ class BotService : Service() {
                                 TapService.instance?.tap(cx, dm.heightPixels * fracs[tryIdx % fracs.size])
                             } else TapService.instance?.tap(cx, cy)
                         }
-                        if (flap || keep || frames % 2 == 0) BotLog.add("${now % 100000} h=$h ${brain.dbg}${if (flap) " TAP" else if (keep) " KEEP" else ""}")
+                        if (flap || keep || frames % 2 == 0) BotLog.add("${now % 100000} h=$h ms=$ms ${brain.dbg}${if (flap) " TAP" else if (keep) " KEEP" else ""}")
                     } else if (frames % 2 == 0) { BotLog.add("${now % 100000} no bird") }
                     if (frame.bird == null && now - lastSeen > 2000 && now - lastRestartTap > 1500) {
                         // no bird for a while: probably a game-over or start screen

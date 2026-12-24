@@ -2,11 +2,13 @@ package dev.flapbot
 
 import java.nio.ByteBuffer
 
+fun interface PixelTest { fun test(r: Int, g: Int, b: Int): Boolean }
+
 /** Color rules for one game look. Edit or add presets to match your game. */
 class Preset(
     val name: String,
-    val isBird: (Int, Int, Int) -> Boolean,   // a color that appears only on the bird (here: the red hat)
-    val isCap: (Int, Int, Int) -> Boolean,    // the bright rim at the open end of each pipe
+    val isBird: PixelTest,   // a color that appears only on the bird (here: the red hat)
+    val isCap: PixelTest,    // the bright rim at the open end of each pipe
     val birdMinY: Float,       // ignore bird-colored pixels above this fraction of height (menu icons)
     val birdDx: Float,         // body center relative to the bird-colored blob, fraction of width
     val birdDy: Float,         // same, fraction of height
@@ -17,8 +19,8 @@ object Presets {
     // Winter game: blue bird in a red Santa hat, icy cyan pipes with bright white-cyan rims.
     val WINTER = Preset(
         "winter",
-        isBird = { r, g, b -> r > 190 && g < 110 && b < 110 },
-        isCap = { r, g, b -> r >= 125 && g >= 215 && b >= 230 },
+        isBird = PixelTest { r, g, b -> r > 190 && g < 110 && b < 110 },
+        isCap = PixelTest { r, g, b -> r >= 125 && g >= 215 && b >= 230 },
         birdMinY = 0.16f, birdDx = 0.04f, birdDy = 0.018f, margin = 0.06f,
     )
 }
@@ -44,8 +46,8 @@ object Detector {
                 val r = buf.get(o).toInt() and 0xFF
                 val g = buf.get(o + 1).toInt() and 0xFF
                 val b = buf.get(o + 2).toInt() and 0xFF
-                if (y >= minY && p.isBird(r, g, b)) { bx += x; by += y; bn++ }
-                if (p.isCap(r, g, b)) {
+                if (y >= minY && p.isBird.test(r, g, b)) { bx += x; by += y; bn++ }
+                if (p.isCap.test(r, g, b)) {
                     if (runStart < 0) runStart = x
                     lastCap = x
                 } else if (runStart >= 0 && x - lastCap > 3) {   // tolerate small holes (snowflakes)
