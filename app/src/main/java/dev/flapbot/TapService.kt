@@ -15,7 +15,12 @@ class TapService : AccessibilityService() {
     fun tap(x: Float, y: Float) {
         val path = Path().apply { moveTo(x, y) }
         val stroke = GestureDescription.StrokeDescription(path, 0, 45)
-        dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+        val cb = object : GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { BotLog.add("  tap ok") }
+            override fun onCancelled(g: GestureDescription?) { BotLog.add("  tap CANCELLED") }
+        }
+        val sent = dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), cb, null)
+        if (!sent) BotLog.add("  tap NOT SENT")
     }
 
     companion object { @Volatile var instance: TapService? = null }
