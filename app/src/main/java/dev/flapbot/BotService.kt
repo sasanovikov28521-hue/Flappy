@@ -66,7 +66,7 @@ class BotService : Service() {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir.surface, null, handler)
 
         BotLog.clear()
-        BotLog.add("build 15 margin=${Presets.WINTER.margin} interval=${BotSettings.intervalMs}")
+        BotLog.add("build 16 margin=${Presets.WINTER.margin} interval=${BotSettings.intervalMs}")
         val preset = Presets.WINTER
         val brain = Brain(preset.margin)
         val startAt = SystemClock.uptimeMillis() + 3000   // time to switch to the game
@@ -77,6 +77,7 @@ class BotService : Service() {
         val cy = dm.heightPixels / 2f
         val fracs = floatArrayOf(0.78f, 0.5f, 0.9f, 0.65f, 0.4f)
         var tryIdx = 0
+        val rnd = java.util.Random()
 
         ir.setOnImageAvailableListener({ r ->
             try {
@@ -96,18 +97,23 @@ class BotService : Service() {
                         // tap when the brain says so, or at least every 2 s so the game starts from its idle screen
                         val flap = brain.decide(frame, h, now)
                         val keep = now - lastTapAt > 2000
+                        var tapInfo = ""
                         if (flap || keep) {
                             lastTapAt = now; taps++
                             if (flap) {
-                                // tap high on the screen, away from the "Загружаем…" banner in the middle
-                                TapService.instance?.tap(cx, dm.heightPixels * 0.28f)
+                                // vary the spot and the press time a little, like a finger does
+                                val fxf = 0.30f + 0.40f * rnd.nextFloat()
+                                val fyf = 0.55f + 0.20f * rnd.nextFloat()
+                                val dur = 70L + rnd.nextInt(41)
+                                tapInfo = " @%.2f,%.2f %dms".format(fxf, fyf, dur)
+                                TapService.instance?.tap(dm.widthPixels * fxf, dm.heightPixels * fyf, dur)
                             } else if (brain.frozenMs(now) > 1500) {
                                 // bird frozen: probably game over, try different spots for a "play again" button
                                 tryIdx++
                                 TapService.instance?.tap(cx, dm.heightPixels * fracs[tryIdx % fracs.size])
                             } else TapService.instance?.tap(cx, cy)
                         }
-                        if (flap || keep || frames % 2 == 0) BotLog.add("${now % 100000} h=$h ms=$ms ${brain.dbg}${if (flap) " TAP" else if (keep) " KEEP" else ""}")
+                        if (flap || keep || frames % 2 == 0) BotLog.add("${now % 100000} h=$h ms=$ms ${brain.dbg}${if (flap) " TAP$tapInfo" else if (keep) " KEEP" else ""}")
                     } else if (frames % 2 == 0) { BotLog.add("${now % 100000} no bird") }
                     if (frame.bird == null && now - lastSeen > 2000 && now - lastRestartTap > 1500) {
                         // no bird for a while: probably a game-over or start screen
